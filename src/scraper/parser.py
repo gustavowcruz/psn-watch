@@ -98,7 +98,7 @@ def parse_discount_percent(
     preco_original: float | None = None,
 ) -> int:
     """Extrai ou calcula o percentual de desconto (0 a 100)."""
-    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw > 0:
         return max(0, min(100, int(round(abs(raw)))))
 
     if isinstance(raw, str):
@@ -396,16 +396,20 @@ def parse_product_page(
     if not titulo:
         raise PSStoreParseError(f"Não foi possível identificar o título do jogo '{psn_id}' em '{url}'.")
 
-    preco_atual = _pick("preco_atual")
-    preco_original = _pick("preco_original")
+    # Seleciona o conjunto de preços de forma coerente de uma única fonte,
+    # priorizando Apollo -> DOM renderizado (CTA real) -> JSON-LD (fallback).
+    preco_source: dict[str, Any] = {}
+    for candidate in (apollo_data, dom_data, json_ld_data):
+        if candidate.get("preco_atual") is not None:
+            preco_source = candidate
+            break
+
+    preco_atual = preco_source.get("preco_atual")
+    preco_original = preco_source.get("preco_original")
     if preco_original is None and preco_atual is not None:
         preco_original = preco_atual
 
-    desconto_raw = (
-        apollo_data.get("desconto_percentual")
-        or dom_data.get("desconto_percentual")
-        or json_ld_data.get("desconto_percentual")
-    )
+    desconto_raw = preco_source.get("desconto_percentual")
     desconto = parse_discount_percent(
         desconto_raw,
         preco_atual=preco_atual,
