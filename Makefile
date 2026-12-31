@@ -3,7 +3,7 @@ API_HOST ?= 127.0.0.1
 API_PORT ?= 8000
 CLI_ARGS ?= --help
 
-.PHONY: help install api scraper cli
+.PHONY: help install api scraper cli test
 
 help:
 	@echo "Comandos disponíveis — PSN Price Monitor:"
@@ -11,6 +11,7 @@ help:
 	@echo "  make api                           Sobe a API FastAPI (Swagger em /docs)"
 	@echo "  make scraper                       Executa o worker/scraper da PS Store"
 	@echo "  make cli CLI_ARGS='...'            Executa a CLI (Typer + Rich)"
+	@echo "  make test                          Executa a suíte de testes automatizados"
 
 install:
 	$(PYTHON) -m pip install -r requirements.txt
@@ -24,3 +25,6 @@ scraper:
 
 cli:
 	$(PYTHON) -m src.cli.main $(CLI_ARGS)
+
+test:
+	$(PYTHON) -m unittest discover -s tests -v
