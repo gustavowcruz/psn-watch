@@ -36,12 +36,12 @@ Documento enxuto para alinhar o problema, o perfil de quem usa o **PSN Price Mon
 | ID | Descrição | Prioridade | Status |
 | --- | --- | --- | --- |
 | RF-01 | Coletar dados de jogos e preços da PS Store periodicamente ou sob demanda. | Alta | Pendente |
-| RF-02 | Evitar cadastro duplicado de jogos usando identificador único da PS Store. | Alta | Pendente |
-| RF-03 | Registrar histórico de preços sempre que houver nova coleta com alteração de valor/desconto. | Alta | Pendente |
-| RF-04 | Expor endpoints REST em FastAPI para listar jogos, filtrar ofertas e consultar histórico de preços. | Alta | Pendente |
-| RF-05 | Documentar automaticamente a API no Swagger (`/docs`) com tags, summaries e exemplos de resposta. | Alta | Pendente |
+| RF-02 | Evitar cadastro duplicado de jogos usando identificador único da PS Store. | Alta | Concluído |
+| RF-03 | Registrar histórico de preços sempre que houver nova coleta com alteração de valor/desconto. | Alta | Concluído |
+| RF-04 | Expor endpoints REST em FastAPI para listar jogos, filtrar ofertas e consultar histórico de preços. | Alta | Concluído |
+| RF-05 | Documentar automaticamente a API no Swagger (`/docs`) com tags, summaries e exemplos de resposta. | Alta | Concluído |
 | RF-06 | Enviar alerta via Discord Webhook (Rich Embed) quando um jogo atingir critério de promoção/queda, sem reenviar alertas duplicados para o mesmo preço. | Média | Pendente |
-| RF-07 | Permitir cadastrar e remover jogos monitorados (por URL ou ID da PS Store) via endpoint na API (`POST /jogos`, `DELETE /jogos/{id_psn}`). | Média | Pendente |
+| RF-07 | Permitir cadastrar e remover jogos monitorados (por URL ou ID da PS Store) via endpoint na API (`POST /jogos`, `DELETE /jogos/{id_psn}`). | Média | Concluído |
 
 ### Fase 2 — CLI (Typer + Rich)
 
