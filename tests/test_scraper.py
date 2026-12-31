@@ -94,6 +94,10 @@ class ScraperParserTests(unittest.TestCase):
             parse_discount_percent(None, preco_atual=74.9, preco_original=199.0),
             62,
         )
+        self.assertEqual(
+            parse_discount_percent(0, preco_atual=99.5, preco_original=199.0),
+            50,
+        )
 
         url = "https://store.playstation.com/pt-br/product/UP9000-CUSA07408_00-00000000GODOFWAR"
         self.assertEqual(
@@ -154,6 +158,29 @@ class ScraperParserTests(unittest.TestCase):
 
         with self.assertRaises(PSStoreParseError):
             parse_product_page("<html><body>Vazio</body></html>", "https://store.playstation.com/pt-br/pages/deals")
+
+    def test_dom_preco_prevalece_sobre_json_ld_desatualizado(self) -> None:
+        psn_id = "UP9000-CUSA07408_00-00000000GODOFWAR"
+        url = build_product_url(psn_id)
+        html = """
+        <html>
+          <head>
+            <script type="application/ld+json">
+              {"@type": "VideoGame", "name": "God of War", "sku": "UP9000-CUSA07408_00-00000000GODOFWAR", "image": "https://img.example.com/gow.png", "offers": {"price": "104.5"}}
+            </script>
+          </head>
+          <body>
+            <span data-qa="mfeCtaMain#offer0#finalPrice">R$ 114,90</span>
+            <span data-qa="mfeCtaMain#offer0#originalPrice">R$ 114,90</span>
+            <dd data-qa="gameInfo#releaseInformation#platform-value">PS4</dd>
+          </body>
+        </html>
+        """
+        game = parse_product_page(html, url)
+        self.assertEqual(game.preco_atual, 114.9)
+        self.assertEqual(game.preco_original, 114.9)
+        self.assertEqual(game.desconto_percentual, 0)
+        self.assertEqual(game.imagem_url, "https://img.example.com/gow.png")
 
     def test_parse_deals_page_next_data_e_dom(self) -> None:
         html_next = _html_next_data_product(
