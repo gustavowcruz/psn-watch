@@ -390,3 +390,154 @@ def buscar_historico_precos(
         "total_registros": len(historico),
         "historico": historico,
     }
+
+
+def registrar_notificacao(
+    conn: sqlite3.Connection,
+    *,
+    jogo_id: int,
+    preco_notificado: float,
+    desconto_notificado: int = 0,
+    canal: str = "discord_webhook",
+    status_http: int | None = None,
+    enviado_em: str | None = None,
+) -> dict[str, Any]:
+    """Registra uma tentativa ou envio de notificação em notificacoes_enviadas."""
+    timestamp = enviado_em or _agora_utc_iso()
+    cursor = conn.execute(
+        """
+        INSERT INTO notificacoes_enviadas (
+            jogo_id,
+            preco_notificado,
+            desconto_notificado,
+            canal,
+            status_http,
+            enviado_em
+        )
+        VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        (
+            jogo_id,
+            preco_notificado,
+            desconto_notificado,
+            canal,
+            status_http,
+            timestamp,
+        ),
+    )
+    conn.commit()
+
+    row = conn.execute(
+        """
+        SELECT
+            id,
+            jogo_id,
+            preco_notificado,
+            desconto_notificado,
+            canal,
+            status_http,
+            enviado_em
+        FROM notificacoes_enviadas
+        WHERE id = ?
+        """,
+        (cursor.lastrowid,),
+    ).fetchone()
+    assert row is not None
+    return dict(row)
+
+
+def buscar_ultima_notificacao(
+    conn: sqlite3.Connection,
+    jogo_id: int,
+    *,
+    canal: str = "discord_webhook",
+    apenas_sucesso: bool = True,
+) -> dict[str, Any] | None:
+    """Retorna a notificação mais recente de um jogo em determinado canal."""
+    filtro_sucesso = (
+        "AND status_http IS NOT NULL AND status_http >= 200 AND status_http < 300"
+        if apenas_sucesso
+        else ""
+    )
+    row = conn.execute(
+        f"""
+        SELECT
+            id,
+            jogo_id,
+            preco_notificado,
+            desconto_notificado,
+            canal,
+            status_http,
+            enviado_em
+        FROM notificacoes_enviadas
+        WHERE jogo_id = ?
+          AND canal = ?
+          {filtro_sucesso}
+        ORDER BY enviado_em DESC, id DESC
+        LIMIT 1
+        """,
+        (jogo_id, canal),
+    ).fetchone()
+    return dict(row) if row is not None else None
+
+
+def listar_notificacoes(
+    conn: sqlite3.Connection,
+    jogo_id: int,
+) -> list[dict[str, Any]]:
+    """Lista todas as notificações registradas para um jogo (mais recentes primeiro)."""
+    rows = conn.execute(
+        """
+        SELECT
+            id,
+            jogo_id,
+            preco_notificado,
+            desconto_notificado,
+            canal,
+            status_http,
+            enviado_em
+        FROM notificacoes_enviadas
+        WHERE jogo_id = ?
+        ORDER BY enviado_em DESC, id DESC
+        """,
+        (jogo_id,),
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def ja_notificado_para_preco(
+    conn: sqlite3.Connection,
+    jogo_id: int,
+    preco_atual: float,
+    *,
+    canal: str = "discord_webhook",
+) -> bool:
+    """Verifica se o jogo já foi notificado com sucesso para este mesmo preço atual.
+
+    Permite renotificar apenas se houve uma elevação de preço registrada no histórico
+    após a última notificação (caracterizando uma nova promoção).
+    """
+    ultima = buscar_ultima_notificacao(
+        conn,
+        jogo_id,
+        canal=canal,
+        apenas_sucesso=True,
+    )
+    if ultima is None:
+        return False
+
+    if abs(float(ultima["preco_notificado"]) - float(preco_atual)) > 0.009:
+        return False
+
+    subiu_depois = conn.execute(
+        """
+        SELECT 1
+        FROM historico_precos
+        WHERE jogo_id = ?
+          AND preco_atual > ?
+          AND coletado_em > ?
+        LIMIT 1
+        """,
+        (jogo_id, float(preco_atual) + 0.009, ultima["enviado_em"]),
+    ).fetchone()
+    return subiu_depois is None
