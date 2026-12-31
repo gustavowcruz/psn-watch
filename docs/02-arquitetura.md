@@ -94,7 +94,7 @@ erDiagram
 
 ---
 
-## 3. Fluxo de Dados e Regras Anti-Duplicidade (Planejado)
+## 3. Fluxo de Dados e Regras Anti-Duplicidade
 
 1. **Coleta (`src/scraper`):** obtém os jogos da PS Store e normaliza identificador (`psn_id`), título, preços e percentual de desconto.
 2. **Upsert (`jogos`):** se `psn_id` já existir, atualiza preço atual, desconto e `atualizado_em`; caso contrário, insere novo registro.

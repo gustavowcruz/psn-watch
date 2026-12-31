@@ -8,11 +8,15 @@ from src.database import (
     JogoJaExisteError,
     buscar_historico_precos,
     buscar_jogo_por_psn_id,
+    buscar_ultima_notificacao,
     criar_jogo,
     desativar_jogo,
     get_connection,
     init_db,
+    ja_notificado_para_preco,
     listar_jogos,
+    listar_notificacoes,
+    registrar_notificacao,
     resolve_sqlite_path,
     upsert_jogo,
 )
@@ -156,6 +160,60 @@ class DatabaseRepositoryTests(unittest.TestCase):
 
         self.assertIsNone(desativar_jogo(self.conn, "ID-INEXISTENTE"))
         self.assertIsNone(buscar_jogo_por_psn_id(self.conn, "ID-INEXISTENTE"))
+
+    def test_notificacoes_e_antiduplicacao_por_preco(self) -> None:
+        jogo = criar_jogo(
+            self.conn,
+            psn_id="ID-NOTIF",
+            titulo="Demon's Souls",
+            url="https://store.playstation.com/pt-br/product/ID-NOTIF",
+            preco_atual=149.9,
+            preco_original=349.9,
+            desconto_percentual=57,
+        )
+        jogo_id = int(jogo["id"])
+
+        self.assertFalse(ja_notificado_para_preco(self.conn, jogo_id, 149.9))
+
+        # Falha HTTP (500) não deve bloquear novas tentativas
+        registrar_notificacao(
+            self.conn,
+            jogo_id=jogo_id,
+            preco_notificado=149.9,
+            desconto_notificado=57,
+            status_http=500,
+            enviado_em="2026-12-01T10:00:00Z",
+        )
+        self.assertFalse(ja_notificado_para_preco(self.conn, jogo_id, 149.9))
+
+        # Envio com sucesso (204) bloqueia reenvio para o mesmo preço
+        registrar_notificacao(
+            self.conn,
+            jogo_id=jogo_id,
+            preco_notificado=149.9,
+            desconto_notificado=57,
+            status_http=204,
+            enviado_em="2026-12-01T10:05:00Z",
+        )
+        self.assertTrue(ja_notificado_para_preco(self.conn, jogo_id, 149.9))
+        # Se cair mais o preço, deve permitir novo alerta
+        self.assertFalse(ja_notificado_para_preco(self.conn, jogo_id, 119.9))
+
+        # Se o preço voltar a subir depois da notificação, uma nova queda para 149.9 volta a alertar
+        self.conn.execute(
+            """
+            INSERT INTO historico_precos (jogo_id, preco_atual, preco_original, desconto_percentual, coletado_em)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (jogo_id, 349.9, 349.9, 0, "2026-12-10T10:00:00Z"),
+        )
+        self.conn.commit()
+        self.assertFalse(ja_notificado_para_preco(self.conn, jogo_id, 149.9))
+
+        ultima = buscar_ultima_notificacao(self.conn, jogo_id, apenas_sucesso=True)
+        assert ultima is not None
+        self.assertEqual(ultima["status_http"], 204)
+        self.assertEqual(len(listar_notificacoes(self.conn, jogo_id)), 2)
 
 
 if __name__ == "__main__":
