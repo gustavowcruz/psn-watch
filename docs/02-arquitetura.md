@@ -10,7 +10,7 @@ A solução é dividida em quatro módulos independentes em `src/`:
 
 - **`src/scraper` (Fase 1):** consulta a PS Store, normaliza os dados, persiste via `src/database` (evitando duplicatas e gravando histórico) e dispara alertas via Discord Webhook (Rich Embed).
 - **`src/database` (Fase 1):** centraliza a conexão com o SQLite, criação do schema e operações de leitura/escrita.
-- **`src/api` (Fase 1):** expõe os dados via FastAPI (com Swagger bem documentado em `/docs`, incluindo tags, summaries e exemplos).
+- **`src/api` (Fase 1):** expõe os dados e o gerenciamento de jogos monitorados (CRUD completo) via FastAPI, com Swagger bem documentado em `/docs` (tags, summaries e exemplos).
 - **`src/cli` (Fase 2):** interface de terminal feita com Typer + Rich que consome exclusivamente a API via HTTP (sem acesso direto ao SQLite).
 
 ```mermaid
@@ -34,7 +34,7 @@ flowchart LR
     Scraper -->|"Upsert jogos + histórico + log alertas"| Database
     Database <-->|"SQL"| SQLite
     Scraper -->|"POST JSON (Rich Embed)"| Discord
-    API <-->|"CRUD (leitura + cadastro/remoção)"| Database
+    API <-->|"CRUD completo (jogos e histórico)"| Database
     CLI -->|"HTTP REST (GET /jogos, filtros)"| API
 
     User -->|"Recebe alertas"| Discord
