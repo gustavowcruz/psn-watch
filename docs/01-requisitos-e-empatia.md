@@ -47,10 +47,10 @@ Documento enxuto para alinhar o problema, o perfil de quem usa o **PSN Price Mon
 
 | ID | Descrição | Prioridade | Status |
 | --- | --- | --- | --- |
-| RF-08 | Pesquisar jogos por nome diretamente pela CLI consumindo a API via HTTP. | Alta | Pendente |
-| RF-09 | Filtrar jogos por preço máximo (`--max-price`) e desconto mínimo (`--min-discount`). | Alta | Pendente |
-| RF-10 | Exibir resultados formatados em tabela legível no terminal com Rich. | Média | Pendente |
-| RF-11 | Consultar o histórico de preços e o menor preço histórico de um jogo específico pela CLI. | Baixa | Pendente |
+| RF-08 | Pesquisar jogos por nome diretamente pela CLI consumindo a API via HTTP. | Alta | Concluído |
+| RF-09 | Filtrar jogos por preço máximo (`--max-price`) e desconto mínimo (`--min-discount`). | Alta | Concluído |
+| RF-10 | Exibir resultados formatados em tabela legível no terminal com Rich. | Média | Concluído |
+| RF-11 | Consultar o histórico de preços e o menor preço histórico de um jogo específico pela CLI. | Baixa | Concluído |
 
 ---
 

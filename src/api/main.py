@@ -44,7 +44,7 @@ def create_app() -> FastAPI:
             "API REST do **PSN Price Monitor** para gerenciamento de jogos monitorados na PS Store, "
             "consulta filtrada de ofertas e histórico de preços armazenados em SQLite."
         ),
-        version="0.1.0",
+        version="1.0.0",
         openapi_tags=OPENAPI_TAGS,
         docs_url="/docs",
         redoc_url="/redoc",
